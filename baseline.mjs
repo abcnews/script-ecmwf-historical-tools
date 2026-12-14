@@ -1,10 +1,11 @@
 // baseline.mjs
 //
 // For each month/day, averages the daily files for 1961-1990, +/- 15 days around that day
-// (30 years x 31 days = 930 files), into one raster: <OUT_DIR>/baseline-MM-DD.tif
+// (30 years x 31 days = 930 files), into one raster: <BASELINES_DIR>/baseline-MM-DD.tif
 //
 // Every day of the year (365, no Feb 29):  node baseline.mjs
-// One day:                                 MONTH=7 DAY=1 node baseline.mjs
+// One day:                                 node baseline.mjs 07-01
+// Normally run through `npm run baseline` (see docker-run.sh).
 // Requires GDAL >= 3.12. Days that already have an output are skipped, so an interrupted run can be restarted.
 
 import { $ } from "zx";
@@ -12,11 +13,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/** Folder containing <year>/<YYYY-MM-DD>.tif (env INPUT_DIR, default /input, where docker-run.sh mounts it). */
-const INPUT_DIR = process.env.INPUT_DIR ?? "/input";
+/** Folder containing <year>/<YYYY-MM-DD>.tif, as written by split.mjs (env DAILY_DIR). */
+const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 
-/** Folder the baselines are written to (env OUT_DIR, default /out). */
-const OUT_DIR = process.env.OUT_DIR ?? "/out";
+/** Folder the baselines are written to (env BASELINES_DIR). */
+const OUT_DIR = process.env.BASELINES_DIR ?? "/data/baselines";
 
 /** First year of the baseline period. */
 const FIRST_YEAR = 1961;
@@ -62,7 +63,7 @@ async function buildBaseline(month, day) {
 
   // 3. Turn each date into its filename (the folder is the year of the date itself).
   const files = dates.map((date) =>
-    path.resolve(INPUT_DIR, date.slice(0, 4), `${date}.tif`),
+    path.resolve(DAILY_DIR, date.slice(0, 4), `${date}.tif`),
   );
 
   // Stop early, listing the problem, if any file hasn't been downloaded.
@@ -95,9 +96,13 @@ async function buildBaseline(month, day) {
 
 $.verbose = true; // echo every GDAL command
 
-/** Every day of a non-leap year as { month, day }, or just MONTH/DAY from the environment if those are set. */
-const days = process.env.MONTH
-  ? [{ month: Number(process.env.MONTH), day: Number(process.env.DAY) }]
+/** Optional MM-DD argument, e.g. "07-01". */
+const [monthDayArg] = process.argv.slice(2);
+const [month, day] = (monthDayArg ?? "").split("-").map(Number);
+
+/** Every day of a non-leap year as { month, day }, or just the MM-DD argument if given. */
+const days = monthDayArg
+  ? [{ month, day }]
   : Array.from(
       { length: 365 },
       (_, i) => new Date(Date.UTC(2001, 0, 1 + i)),

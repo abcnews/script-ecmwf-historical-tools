@@ -1,11 +1,12 @@
 {
-  "name": "script-ecmwf-historical-baselines",
+  "name": "script-ecmwf-historical-tools",
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
-    "baseline": "bash ./docker-run.sh"
+    "split": "bash ./docker-run.sh split.mjs",
+    "baseline": "bash ./docker-run.sh split.mjs && bash ./docker-run.sh baseline.mjs"
   },
   "dependencies": {
     "zx": "^8"

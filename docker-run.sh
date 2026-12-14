@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
-# npm run baseline -- [MM-DD]      (no MM-DD: all 365 days)
-# Optional env: INPUT_DIR (default ./input)
+# Runs one script in the GDAL + Node image, with the data folder mounted at /data.
+#   bash docker-run.sh <script.mjs> [args]      (normally via `npm run split` / `npm run baseline`)
+# Optional env: DATA_DIR (default ./data)
 set -euo pipefail
 
-input=$(cd "${INPUT_DIR:-input}" && pwd) # absolute path, and fails here if the folder doesn't exist
-echo "Mounting $input"
-mkdir -p baselines # create it ourselves, so Docker doesn't try to create (and chown) it
-docker build --quiet --tag era5-baseline .
-
-# An empty MONTH/DAY makes baseline.mjs build every day.
-monthDay="${1:-}"
+data=$(cd "${DATA_DIR:-data}" && pwd) # absolute path, and fails here if the folder doesn't exist
+docker build --quiet --tag era5-tools . >/dev/null
 docker run --rm \
-  --volume "$input:/input:ro" \
-  --volume "$PWD/baselines:/out" \
-  --env MONTH="${monthDay%-*}" --env DAY="${monthDay#*-}" \
-  era5-baseline
+  --user "$(id -u):$(id -g)" \
+  --volume "$data:/data" \
+  era5-tools "$@"
