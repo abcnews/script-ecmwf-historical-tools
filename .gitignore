@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+
+# Keep the folders, ignore their contents
+input/*
+!input/.gitkeep
+baselines/*
+!baselines/.gitkeep

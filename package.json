@@ -1,0 +1,12 @@
+{
+  "name": "script-ecmwf-historical-baselines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "baseline": "bash ./docker-run.sh"
+  },
+  "dependencies": {
+    "zx": "^8"
+  }
+}
