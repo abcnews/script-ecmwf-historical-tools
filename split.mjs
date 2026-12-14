@@ -1,6 +1,5 @@
 // @ts-check
 // Splits yearly ERA5 netCDF files into one GeoTIFF per day: <DAILY_DIR>/<year>/<date>.tif
-// A .zip from the CDS (one .nc inside) is unzipped first.
 //
 // Every year:  node split.mjs
 // One year:    node split.mjs --year=1961
@@ -10,7 +9,7 @@ import { $, argv, fs, glob } from "zx";
 
 // ---- Settings ----
 
-/** Folder holding the yearly files, named ...<YYYY>.nc or ...<YYYY>.zip (env YEARLY_DIR). */
+/** Folder holding the yearly files, named ...<YYYY>.nc (env YEARLY_DIR). */
 const YEARLY_DIR = process.env.YEARLY_DIR ?? "/data/yearly";
 
 /** Folder the daily files are written to (env DAILY_DIR). */
@@ -43,28 +42,6 @@ const MS_PER_TIME_UNIT = {
 const MS_PER_DAY = MS_PER_TIME_UNIT.days;
 
 // ---- Helpers ----
-
-/**
- * The CDS delivers each year as a .zip holding one .nc. Extract it next to the zip,
- * unless that .nc already exists, so the split below only has to deal with .nc files.
- */
-async function unzipYearlyFiles() {
-  for (const zipPath of await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.zip`)) {
-    const ncPath = zipPath.replace(/\.zip$/, ".nc");
-    if (await fs.pathExists(ncPath)) continue;
-
-    const ncEntries = (await $`unzip -Z1 ${zipPath}`).stdout
-      .split("\n")
-      .filter((name) => name.endsWith(".nc"));
-    if (ncEntries.length !== 1)
-      throw new Error(`${zipPath}: expected one .nc inside, found ${ncEntries.length}`);
-
-    // Temp name, then rename, so an interrupted unzip never looks finished
-    console.log(`${zipPath}: unzipping ${ncEntries[0]}`);
-    await $`unzip -p ${zipPath} ${ncEntries[0]} > ${ncPath}.tmp`;
-    await fs.move(`${ncPath}.tmp`, ncPath);
-  }
-}
 
 /**
  * Read the time axis from `gdalinfo` text: the unit, the epoch, and each band's raw time value.
@@ -103,8 +80,6 @@ async function extractDay(subdatasetName, bandNumber, outputPath) {
 // ---- Main ----
 
 $.verbose = false;
-
-await unzipYearlyFiles();
 
 for (const yearlyFile of await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.nc`)) {
   const year = Number(yearlyFile.match(/(\d{4})\.nc$/)?.[1]);

@@ -1,11 +1,9 @@
-# One image for every script: GDAL + Node + zx, plus unzip for the CDS zips.
+# One image for every script: GDAL + Node + zx.
 # GDAL >= 3.12 is required (built-in "mean" pixel function, `gdal raster calc --dialect builtin`).
 # Check the tag exists before building: https://github.com/OSGeo/gdal/pkgs/container/gdal
 # Once happy, pin both base images by digest (image@sha256:...) for fully reproducible builds.
 ARG GDAL_TAG=ubuntu-small-3.12.1
 FROM ghcr.io/osgeo/gdal:${GDAL_TAG}
-
-RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
 
 # Node: copy it from the official Node image rather than installing from apt/NodeSource.
 COPY --from=node:25-bookworm-slim /usr/local/bin/node /usr/local/bin/node
