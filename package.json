@@ -5,8 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "split": "bash ./docker-run.sh split.mjs",
-    "baseline": "bash ./docker-run.sh split.mjs && bash ./docker-run.sh baseline.mjs"
+    "split": "bash ./docker-run.sh split",
+    "baseline": "bash ./docker-run.sh baseline"
   },
   "dependencies": {
     "zx": "^8"
