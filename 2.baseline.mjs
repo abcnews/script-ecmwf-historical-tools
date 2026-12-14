@@ -1,10 +1,10 @@
-// baseline.mjs
+// 2.baseline.mjs
 //
 // For each month/day, averages the daily files for 1961-1990, +/- 15 days around that day
 // (30 years x 31 days = 930 files), into one raster: <BASELINES_DIR>/baseline-MM-DD.tif
 //
-// Every day of the year (365, no Feb 29):  node baseline.mjs
-// One day:                                 node baseline.mjs 07-01
+// Every day of the year (365, no Feb 29):  node 2.baseline.mjs
+// One day:                                 node 2.baseline.mjs 07-01
 // Normally run through `npm run baseline` (see docker-run.sh).
 // Requires GDAL >= 3.12. Days that already have an output are skipped, so an interrupted run can be restarted.
 
@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/** Folder containing <year>/<YYYY-MM-DD>.tif, as written by split.mjs (env DAILY_DIR). */
+/** Folder containing <year>/<YYYY-MM-DD>.tif, as written by 1.split.mjs (env DAILY_DIR). */
 const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 
 /** Folder the baselines are written to (env BASELINES_DIR). */

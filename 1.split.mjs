@@ -1,8 +1,8 @@
 // @ts-check
 // Splits yearly ERA5 netCDF files into one GeoTIFF per day: <DAILY_DIR>/<year>/<date>.tif
 //
-// Every year:  node split.mjs
-// One year:    node split.mjs --year=1961
+// Every year:  node 1.split.mjs
+// One year:    node 1.split.mjs --year=1961
 // Normally run through `npm run split` (see docker-run.sh).
 
 import { $, argv, fs, glob } from "zx";

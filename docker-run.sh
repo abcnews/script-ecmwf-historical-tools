@@ -15,7 +15,7 @@ run() { docker run --rm --user "$(id -u):$(id -g)" --volume "$data:/data" era5-t
 step="${1:-}"
 shift || true
 case "$step" in
-  split) run split.mjs "$@" ;;
-  baseline) run split.mjs && run baseline.mjs "$@" ;;
+  split) run 1.split.mjs "$@" ;;
+  baseline) run 1.split.mjs && run 2.baseline.mjs "$@" ;;
   *) echo "Usage: ./docker-run.sh split [--year=YYYY] | baseline [MM-DD]" >&2; exit 1 ;;
 esac

@@ -13,8 +13,8 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY split.mjs baseline.mjs ./
+COPY 1.split.mjs 2.baseline.mjs ./
 
-# docker-run.sh passes the script and its arguments, e.g. `split.mjs --year=1961`,
+# docker-run.sh passes the script and its arguments, e.g. `1.split.mjs --year=1961`,
 # and runs as the host user (never root) so files written to /data are owned by them.
 ENTRYPOINT ["node"]
