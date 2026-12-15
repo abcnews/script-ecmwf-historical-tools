@@ -1,14 +1,16 @@
 # One image for every script: GDAL + Node + zx.
 # GDAL >= 3.12 is required (built-in "mean" pixel function, `gdal raster calc --dialect builtin`).
+# Must be alpine-normal, not alpine-small: only normal has the netCDF driver that 1.split.mjs needs.
 # Check the tag exists before building: https://github.com/OSGeo/gdal/pkgs/container/gdal
-# Once happy, pin both base images by digest (image@sha256:...) for fully reproducible builds.
-ARG GDAL_TAG=ubuntu-small-3.12.1
+# Once happy, pin the base image by digest (image@sha256:...) for fully reproducible builds.
+ARG GDAL_TAG=alpine-normal-3.12.1
 FROM ghcr.io/osgeo/gdal:${GDAL_TAG}
 
-# Node: copy it from the official Node image rather than installing from apt/NodeSource.
-COPY --from=node:25-bookworm-slim /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:25-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+# Node and npm from Alpine's own packages (built for musl, dependencies resolved by apk).
+# bash is included because zx defaults to it and Alpine only ships sh.
+RUN apk add --no-cache nodejs npm bash
+
+ENV HDF5_DISABLE_VERSION_CHECK=1
 
 WORKDIR /app
 COPY package.json package-lock.json ./
