@@ -5,8 +5,8 @@
 // partial, year-to-date file: the days it contains are split, and re-running the script
 // later picks up any days added since.
 //
-// Every year:  ./docker-run.sh historical 1.split
-// One year:    ./docker-run.sh historical 1.split --year=1961
+// Every year:  ./docker-run.sh historical 02.split
+// One year:    ./docker-run.sh historical 02.split --year=1961
 
 import { $, argv, fs, glob } from "zx";
 

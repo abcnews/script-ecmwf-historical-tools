@@ -2,6 +2,8 @@
 # Script folders are not listed, so new ones are picked up without changing this file.
 data
 node_modules
+# Secrets: passed at run time by docker-run.sh, never baked into the image
+.env
 .git
 .gitignore
 .dockerignore

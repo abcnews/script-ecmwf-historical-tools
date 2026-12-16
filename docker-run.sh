@@ -4,8 +4,8 @@
 #
 # The arguments mirror the repo's folders, so a new script needs no change here:
 #   ./docker-run.sh <folder> <script> [script arguments...]
-#   ./docker-run.sh historical 1.split --year=1961
-#   ./docker-run.sh historical 2.baseline 07-01
+#   ./docker-run.sh historical 02.split --year=1961
+#   ./docker-run.sh historical 03.baseline 07-01
 #   ./docker-run.sh model-bias model-bias-adjustment
 #
 # The script's extension is optional: .mjs runs with node, .py with python3.
@@ -47,6 +47,11 @@ esac
 data=$(cd "${DATA_DIR:-data}" && pwd) # absolute path, and fails here if the folder doesn't exist
 docker build --quiet --tag scripts-ecmwf . >/dev/null
 
+# Secrets such as CDS_API_KEY come from .env, if there is one (see .env.example).
+# The ${arr[@]+...} form below expands to nothing when empty; plain "${arr[@]}" fails under set -u on macOS's bash 3.2.
+env_file=()
+[[ -f .env ]] && env_file=(--env-file .env)
+
 # Run as the host user (never root) so files written to data/ are owned by them.
 # The image's WORKDIR is /app, which mirrors the repo, so the relative script path works as-is.
-docker run --rm --user "$(id -u):$(id -g)" --volume "$data:/data" scripts-ecmwf "$interpreter" "$file" "$@"
+docker run --rm --user "$(id -u):$(id -g)" --volume "$data:/data" ${env_file[@]+"${env_file[@]}"} scripts-ecmwf "$interpreter" "$file" "$@"

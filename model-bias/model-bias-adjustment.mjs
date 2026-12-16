@@ -7,14 +7,14 @@
 //
 // Both are the same ECMWF 0.25° grid (1440x721, -180..180), so they subtract pixel by pixel with no resampling.
 //
-// Run:  ./docker-run.sh model-bias model-bias-adjustment   (run historical/1.split.mjs first)
+// Run:  ./docker-run.sh model-bias model-bias-adjustment   (run historical/02.split.mjs first)
 // Downloads with wget, so needs internet. Downloads and daily differences are kept and skipped on a re-run.
 
 import { $, fs, os, path } from "zx";
 
 // ---- Settings ----
 
-/** Observations, as written by historical/1.split.mjs (env DAILY_DIR). */
+/** Observations, as written by historical/02.split.mjs (env DAILY_DIR). */
 const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 
 /** Where forecasts, daily differences and global.tiff go (env BIAS_DIR). */
