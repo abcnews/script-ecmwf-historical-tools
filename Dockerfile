@@ -9,13 +9,16 @@ FROM ghcr.io/osgeo/gdal:${GDAL_TAG}
 # Node and npm from Alpine's own packages (built for musl, dependencies resolved by apk).
 # bash is included because zx defaults to it and Alpine only ships sh.
 # wget (GNU, not BusyBox's) downloads the forecasts for model-bias/model-bias-adjustment.mjs.
-RUN apk add --no-cache nodejs npm bash wget python3
+# py3-numpy is for gdal_calc.py (forecast/02.process.mjs); a no-op if the base image already has it.
+RUN apk add --no-cache nodejs npm bash wget python3 py3-numpy
 
-# ECMWF's Python clients, called from the Node scripts through lib/python.mjs.
+# ECMWF's Python clients, called from the Node scripts through lib/python.mjs:
+# ecmwf-datastores-client for ERA5 (historical/01.fetch.mjs), ecmwf-opendata for forecasts (forecast/01.download.mjs).
 # A venv because Alpine blocks pip installs into the system Python. --system-site-packages keeps
-# GDAL's own Python bindings visible. First on the PATH, so `python3` is the venv's.
+# GDAL's own Python bindings and numpy visible (gdal_calc.py runs on the venv's python3).
+# First on the PATH, so `python3` is the venv's.
 RUN python3 -m venv --system-site-packages /opt/venv \
-  && /opt/venv/bin/pip install --no-cache-dir "ecmwf-datastores-client==0.6.*"
+  && /opt/venv/bin/pip install --no-cache-dir "ecmwf-datastores-client==0.6.*" ecmwf-opendata
 ENV PATH="/opt/venv/bin:$PATH"
 
 ENV HDF5_DISABLE_VERSION_CHECK=1

@@ -54,4 +54,6 @@ env_file=()
 
 # Run as the host user (never root) so files written to data/ are owned by them.
 # The image's WORKDIR is /app, which mirrors the repo, so the relative script path works as-is.
-docker run --rm --user "$(id -u):$(id -g)" --volume "$data:/data" ${env_file[@]+"${env_file[@]}"} scripts-ecmwf "$interpreter" "$file" "$@"
+# --init: a tiny init runs as PID 1 and passes Ctrl-C on to the script. Without it the script is
+# PID 1, which ignores SIGINT/SIGTERM, so Ctrl-C leaves the container running.
+docker run --rm --init --user "$(id -u):$(id -g)" --volume "$data:/data" ${env_file[@]+"${env_file[@]}"} scripts-ecmwf "$interpreter" "$file" "$@"

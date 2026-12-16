@@ -24,6 +24,22 @@ Download and process ECMWF data. Everything runs in Docker: `./docker-run.sh <fo
 
 Run them in order.
 
+## Forecasts
+
+Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data forecast. Run `01.download` then `02.process` with the same arguments, then `03.cleanup`.
+
+| Command | Outcome |
+| --- | --- |
+| `./docker-run.sh forecast 01.download` | `data/forecast/grib/<YYYY-MM-DD>/`: the forecast GRIBs for yesterday to 6 days ahead |
+| `./docker-run.sh forecast 02.process` | `data/forecast/ifs-t2m/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-banded.tiff` and `aus-banded.tiff` (°C, 5 °C bands) for the same days |
+| `./docker-run.sh forecast 01.download --backfill` | GRIBs for every day from 2024-12-01 to the day before the daily run that has no `global.tiff` yet |
+| `./docker-run.sh forecast 02.process --backfill` | `global.tiff` only, for those days |
+| `... --backfill --from=2025-01-01 --to=2025-01-31` | The same, for a range |
+| `./docker-run.sh forecast 03.cleanup` | `data/forecast/grib/` deleted |
+
+- The daily run rebuilds every day each time, because the forecast changes
+- GRIBs stay on disk until `03.cleanup`, so backfill a month or so at a time
+
 ## Model bias adjustment
 
 Needs the 2026 observations split into `data/daily/2026/` (run `historical 02.split` first).
