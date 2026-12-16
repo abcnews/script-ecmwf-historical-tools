@@ -8,6 +8,7 @@ Download and process ECMWF data. Everything runs in Docker: `./docker-run.sh <fo
 - `DATA_DIR=<path> ./docker-run.sh ...` uses another data folder (default `./data`, mounted at `/data`)
 - Keys go in `.env` (copy `.env.example`), which is passed to the container
 - `npm test` runs the tests (needs Node and `python3` on the host)
+- [ARCHITECTURE.md](ARCHITECTURE.md) explains the layout and how to add a step
 
 ## Historical baselines
 
@@ -26,7 +27,7 @@ Run them in order.
 
 ## Forecasts
 
-Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data forecast. Run `01.download` then `02.process` with the same arguments, then `03.cleanup`.
+Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data forecast. Run `01.download` then `02.process` with the same arguments, then `03.anomaly` (daily run only), then `04.cleanup`.
 
 | Command | Outcome |
 | --- | --- |
@@ -35,10 +36,11 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 | `./docker-run.sh forecast 01.download --backfill` | GRIBs for every day from 2024-12-01 to the day before the daily run that has no `global.tiff` yet |
 | `./docker-run.sh forecast 02.process --backfill` | `global.tiff` only, for those days |
 | `... --backfill --from=2025-01-01 --to=2025-01-31` | The same, for a range |
-| `./docker-run.sh forecast 03.cleanup` | `data/forecast/grib/` deleted |
+| `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-t2m-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` |
+| `./docker-run.sh forecast 04.cleanup` | `data/forecast/grib/` deleted |
 
 - The daily run rebuilds every day each time, because the forecast changes
-- GRIBs stay on disk until `03.cleanup`, so backfill a month or so at a time
+- GRIBs stay on disk until `04.cleanup`, so backfill a month or so at a time
 
 ## Model bias adjustment
 

@@ -24,7 +24,7 @@ import { runPython } from "../lib/python.mjs";
 
 // ---- Settings ----
 
-/** Downloaded GRIBs, one folder per AEST day (env GRIB_DIR). 03.cleanup.mjs deletes them. */
+/** Downloaded GRIBs, one folder per AEST day (env GRIB_DIR). 04.cleanup.mjs deletes them. */
 const GRIB_DIR = process.env.GRIB_DIR ?? "/data/forecast/grib";
 
 /** Final GeoTIFFs, written by 02.process.mjs (env FORECAST_DIR). Backfill skips days that already have global.tiff. */

@@ -1,12 +1,12 @@
 // @ts-check
-// forecast/03.cleanup.mjs
+// forecast/04.cleanup.mjs
 //
 // Deletes every downloaded GRIB (the whole <GRIB_DIR>), including any half-finished .part downloads,
 // once forecast/02.process.mjs has turned them into GeoTIFFs. The old service deleted its working
 // folder after every day, success or failure, so GRIBs never piled up on disk; run this after
 // 02.process to do the same.
 //
-// Run:  ./docker-run.sh forecast 03.cleanup
+// Run:  ./docker-run.sh forecast 04.cleanup
 
 import { fs } from "zx";
 

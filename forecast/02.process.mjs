@@ -15,7 +15,7 @@
 //
 // All GeoTIFFs are ZSTD-compressed (level 22). Every GDAL command runs strictly in series, to keep
 // peak memory low on small hosts. A day that fails is reported; the rest still run.
-// The GRIBs are left in place: forecast/03.cleanup.mjs deletes them.
+// The GRIBs are left in place: forecast/04.cleanup.mjs deletes them.
 //
 // Requires gdal_calc.py (GDAL's Python utilities, with numpy). GDAL's GRIB driver must be able to
 // read CCSDS-packed GRIB2 (ECMWF's format).
@@ -135,19 +135,26 @@ async function processDay(label, globalOnly) {
 
   await fs.ensureDir(distDir);
   const outPath = (/** @type {string} */ name) => `${distDir}/${name}.tiff`;
+  // Each output is written to a .partial.tiff and then renamed. Backfill skips days that have
+  // global.tiff, so a half-written one left by an interrupted run would never be rebuilt.
+  const partial = (/** @type {string} */ file) => file.replace(/\.tiff$/, ".partial.tiff");
 
   const full = outPath(FULL_NAME);
-  await $`${GDAL_CALC} ${maxCelsiusArgs(messages, full)}`;
+  await $`${GDAL_CALC} ${maxCelsiusArgs(messages, partial(full))}`;
+  await fs.move(partial(full), full, { overwrite: true });
   const outputs = [full];
 
   if (!globalOnly) {
-    const clipped = await clipToAustralia({ input: full, outfile: outPath(CLIP_NAME) });
+    const clipped = outPath(CLIP_NAME);
+    await clipToAustralia({ input: full, outfile: partial(clipped) });
+    await fs.move(partial(clipped), clipped, { overwrite: true });
     outputs.push(clipped);
 
     // Banded variant of each grid (full, then clipped)
     for (const src of [full, clipped]) {
       const out = src.replace(/\.tiff$/, `${BANDED_SUFFIX}.tiff`);
-      await $`${GDAL_CALC} ${bandedArgs(src, out)}`;
+      await $`${GDAL_CALC} ${bandedArgs(src, partial(out))}`;
+      await fs.move(partial(out), out, { overwrite: true });
       outputs.push(out);
     }
   }
