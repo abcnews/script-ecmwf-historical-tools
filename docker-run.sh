@@ -3,6 +3,7 @@
 # Only Docker is needed on the host.
 #   ./docker-run.sh split [--year=1961]
 #   ./docker-run.sh baseline [MM-DD]      (runs split first, which skips years already done)
+#   ./docker-run.sh bias                  (runs split first; downloads forecasts, so needs internet)
 # Optional env: DATA_DIR (default ./data)
 set -euo pipefail
 
@@ -17,5 +18,6 @@ shift || true
 case "$step" in
   split) run 1.split.mjs "$@" ;;
   baseline) run 1.split.mjs && run 2.baseline.mjs "$@" ;;
-  *) echo "Usage: ./docker-run.sh split [--year=YYYY] | baseline [MM-DD]" >&2; exit 1 ;;
+  bias) run 1.split.mjs && run 3.model-bias-adjustment.mjs "$@" ;;
+  *) echo "Usage: ./docker-run.sh split [--year=YYYY] | baseline [MM-DD] | bias" >&2; exit 1 ;;
 esac

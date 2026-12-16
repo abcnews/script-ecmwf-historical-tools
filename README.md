@@ -18,6 +18,16 @@ Re-run step 4 to continue after an interruption. Finished files are skipped.
 2. Averages each day of the year over 1961-1990, +/- 15 days (930 rasters), into `data/baselines/`.
 3. Builds the Feb 29 baseline as the mean of the Feb 28 and Mar 1 baselines.
 
+## Model bias adjustment
+
+`./docker-run.sh bias` compares ECMWF IFS forecasts with the 2026 observations in `data/daily/2026/`.
+
+1. Downloads the forecast for each day from 2026-10-15 to 2026-12-22 that has an observation, into `data/model-bias-adjustment/forecasts/`. Days with no forecast are skipped.
+2. Writes `forecast - observation` for each day to `data/model-bias-adjustment/daily/difference-YYYY-MM-DD.tif`. Positive means the forecast was too warm.
+3. Averages the daily differences into `data/model-bias-adjustment/global.tiff` (ZSTD level 22). `global.inputs.txt` lists the days used.
+
+`global.tiff` is rebuilt on every run, so re-run it as new observations arrive.
+
 ## Other commands
 
 - `./docker-run.sh baseline 07-01`: one day only

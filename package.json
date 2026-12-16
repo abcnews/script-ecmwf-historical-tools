@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "split": "bash ./docker-run.sh split",
-    "baseline": "bash ./docker-run.sh baseline"
+    "baseline": "bash ./docker-run.sh baseline",
+    "bias": "bash ./docker-run.sh bias"
   },
   "dependencies": {
     "zx": "^8"

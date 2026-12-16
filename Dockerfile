@@ -8,14 +8,17 @@ FROM ghcr.io/osgeo/gdal:${GDAL_TAG}
 
 # Node and npm from Alpine's own packages (built for musl, dependencies resolved by apk).
 # bash is included because zx defaults to it and Alpine only ships sh.
-RUN apk add --no-cache nodejs npm bash
+# wget (GNU, not BusyBox's) downloads the forecasts for 3.model-bias-adjustment.mjs.
+RUN apk add --no-cache nodejs npm bash wget
 
 ENV HDF5_DISABLE_VERSION_CHECK=1
+# Don't write .aux.xml sidecar files next to the data
+ENV GDAL_PAM_ENABLED=NO
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY 1.split.mjs 2.baseline.mjs ./
+COPY 1.split.mjs 2.baseline.mjs 3.model-bias-adjustment.mjs ./
 
 # docker-run.sh passes the script and its arguments, e.g. `1.split.mjs --year=1961`,
 # and runs as the host user (never root) so files written to /data are owned by them.
