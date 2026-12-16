@@ -5,9 +5,8 @@
 // partial, year-to-date file: the days it contains are split, and re-running the script
 // later picks up any days added since.
 //
-// Every year:  node 1.split.mjs
-// One year:    node 1.split.mjs --year=1961
-// Normally run through `npm run split` (see docker-run.sh).
+// Every year:  ./docker-run.sh historical 1.split
+// One year:    ./docker-run.sh historical 1.split --year=1961
 
 import { $, argv, fs, glob } from "zx";
 

@@ -1,7 +1,13 @@
-# Keep the build context small: send only the files the Dockerfile copies.
-*
-!package.json
-!package-lock.json
-!1.split.mjs
-!2.baseline.mjs
-!3.model-bias-adjustment.mjs
+# Keep the build context small: everything except the data and repo files.
+# Script folders are not listed, so new ones are picked up without changing this file.
+data
+node_modules
+.git
+.gitignore
+.dockerignore
+.DS_Store
+**/.DS_Store
+Dockerfile
+docker-run.sh
+README.md
+LICENSE

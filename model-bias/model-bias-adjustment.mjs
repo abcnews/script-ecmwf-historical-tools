@@ -1,4 +1,4 @@
-// 3.model-bias-adjustment.mjs
+// model-bias/model-bias-adjustment.mjs
 //
 // Average difference between the ECMWF IFS forecasts and the ERA5 observations, per pixel.
 // For each day from FIRST_DATE to LAST_DATE that has both a forecast and an observation:
@@ -7,14 +7,14 @@
 //
 // Both are the same ECMWF 0.25° grid (1440x721, -180..180), so they subtract pixel by pixel with no resampling.
 //
-// Run:  node 3.model-bias-adjustment.mjs   (normally `npm run bias`, see docker-run.sh)
+// Run:  ./docker-run.sh model-bias model-bias-adjustment   (run historical/1.split.mjs first)
 // Downloads with wget, so needs internet. Downloads and daily differences are kept and skipped on a re-run.
 
 import { $, fs, os, path } from "zx";
 
 // ---- Settings ----
 
-/** Observations, as written by 1.split.mjs (env DAILY_DIR). */
+/** Observations, as written by historical/1.split.mjs (env DAILY_DIR). */
 const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 
 /** Where forecasts, daily differences and global.tiff go (env BIAS_DIR). */
