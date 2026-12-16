@@ -1,6 +1,10 @@
 // @ts-check
 // Splits yearly ERA5 netCDF files into one GeoTIFF per day: <DAILY_DIR>/<year>/<date>.tif
 //
+// Past years must be complete (Jan 1 to Dec 31). The current calendar year may be a
+// partial, year-to-date file: the days it contains are split, and re-running the script
+// later picks up any days added since.
+//
 // Every year:  node 1.split.mjs
 // One year:    node 1.split.mjs --year=1961
 // Normally run through `npm run split` (see docker-run.sh).
@@ -17,6 +21,9 @@ const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 
 const VARIABLE_NAME = "t2m"; // netCDF variable to extract (2 m temperature, Kelvin)
 const MAX_PARALLEL_JOBS = 8; // gdal_translate processes running at once
+
+/** The calendar year still in progress (UTC). Only this year's file may be partial. */
+const CURRENT_YEAR = new Date().getUTCFullYear();
 
 /** Glob for the year part of a filename: --year, or any 4 digits. */
 const YEAR_GLOB = argv.year ? String(argv.year) : "[0-9][0-9][0-9][0-9]";
@@ -92,6 +99,8 @@ for (const yearlyFile of await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.nc`)) {
 
   // If every day already exists, skip the year without even opening the netCDF
   // (*.tif doesn't match leftover *.tif.tmp files from an interrupted run)
+  // A year still in progress never reaches the full count, so it is always opened
+  // to check whether new days have been added to the file.
   const yearDir = `${DAILY_DIR}/${year}`;
   const existingDayCount = (await glob(`${yearDir}/*.tif`)).length;
   if (existingDayCount === expectedDayCount) {
@@ -122,14 +131,30 @@ for (const yearlyFile of await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.nc`)) {
       `raw time ${bandTimeValues[0]}..${bandTimeValues[bandCount - 1]} | dates ${firstDate}..${lastDate}`,
   );
 
-  // Sanity check: we expect exactly one band per day, Jan 1 to Dec 31 (365 or 366 bands)
-  const isFullYear =
-    bandCount === expectedDayCount &&
-    firstDate === `${year}-01-01` &&
-    lastDate === `${year}-12-31`;
-  if (!isFullYear) {
+  // Sanity check: one band per day, starting Jan 1, with no gaps or duplicates.
+  // - A past year must have every day (365 or 366 bands, ending Dec 31).
+  // - The current year may be partial: Jan 1 up to the latest day available so far.
+  const startsOnJan1 = firstDate === `${year}-01-01`;
+  const isConsecutive = bandDates.every(
+    (date, index) =>
+      index === 0 ||
+      Date.parse(date) - Date.parse(bandDates[index - 1]) === MS_PER_DAY,
+  );
+  const isFullYear = bandCount === expectedDayCount;
+  const isPartialYear =
+    year === CURRENT_YEAR && bandCount > 0 && bandCount < expectedDayCount;
+  if (!startsOnJan1 || !isConsecutive || !(isFullYear || isPartialYear)) {
+    const expected =
+      year === CURRENT_YEAR
+        ? `consecutive days from ${year}-01-01 (at most ${expectedDayCount})`
+        : `all ${expectedDayCount} days ${year}-01-01..${year}-12-31`;
     throw new Error(
-      `${yearlyFile}: expected ${expectedDayCount} days ${year}-01-01..${year}-12-31`,
+      `${yearlyFile}: expected ${expected}, found ${bandCount} bands ${firstDate}..${lastDate}`,
+    );
+  }
+  if (isPartialYear) {
+    console.log(
+      `${year}: partial year, ${bandCount} of ${expectedDayCount} days so far (through ${lastDate})`,
     );
   }
 
