@@ -36,6 +36,7 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 | `./docker-run.sh forecast 01.download --backfill` | GRIBs for every day from 2024-12-01 to the day before the daily run that has no `global.tiff` yet |
 | `./docker-run.sh forecast 02.process --backfill` | `global.tiff` only, for those days |
 | `... --backfill --from=2025-01-01 --to=2025-01-31` | The same, for a range |
+| `./docker-run.sh forecast 01.download ... --parallel=4` | Download 4 days at once (default 8) |
 | `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-t2m-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` |
 | `./docker-run.sh forecast 04.cleanup` | `data/forecast/grib/` deleted |
 
@@ -44,8 +45,8 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 
 ## Model bias adjustment
 
-Needs the 2026 observations split into `data/daily/2026/` (run `historical 02.split` first).
+Uses the two years from 2024-12-10 to 2026-12-09. Needs the observations split into `data/daily/` (`historical 02.split`) and the forecasts backfilled into `data/forecast/ifs-t2m/` (`forecast 01.download --backfill` then `forecast 02.process --backfill`).
 
 | Command | Outcome |
 | --- | --- |
-| `./docker-run.sh model-bias model-bias-adjustment` | `data/model-bias-adjustment/global.tiff`: average `forecast - observation` for each pixel, in °C. Positive means the forecast was too warm, negative too cool |
+| `./docker-run.sh model-bias model-bias-adjustment` | `data/model-bias-adjustment/global.tiff`: average `forecast - observation` for each pixel, in °C. Positive means the forecast was too warm, negative too cool. The dates used are in the file's metadata (`gdalinfo`) |

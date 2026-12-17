@@ -7,8 +7,9 @@
 //
 // Both are the same ECMWF 0.25° grid (1440x721, -180..180), so they subtract pixel by pixel with no resampling.
 //
-// Run:  ./docker-run.sh model-bias model-bias-adjustment   (run historical/02.split.mjs first)
-// Downloads with wget, so needs internet. Downloads and daily differences are kept and skipped on a re-run.
+// Run:  ./docker-run.sh model-bias model-bias-adjustment
+// Needs historical/02.split.mjs (observations) and forecast/02.process.mjs --backfill (forecasts) first.
+// Daily differences are kept and skipped on a re-run.
 
 import { $, fs, os, path } from "zx";
 
@@ -20,15 +21,15 @@ const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 /** Where forecasts, daily differences and global.tiff go (env BIAS_DIR). */
 const OUT_DIR = process.env.BIAS_DIR ?? "/data/model-bias-adjustment";
 
-/** The forecasts we have. Days without an observation yet are skipped. */
-const FIRST_DATE = "2026-10-15";
-const LAST_DATE = "2026-12-22";
+/** Forecasts, as written by forecast/02.process.mjs (env FORECAST_DIR). */
+const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-t2m";
+
+/** Two whole years (730 days, so every season counts equally), ending at the latest observation. */
+const FIRST_DATE = "2024-12-10";
+const LAST_DATE = "2026-12-09";
 
 /** The forecasts are in Celsius and ERA5 is in Kelvin: add this to the forecast to match. */
 const FORECAST_TO_KELVIN = 273.15;
-
-const forecastUrl = (date) =>
-  `https://abcnewsdata.sgp1.digitaloceanspaces.com/service-ecmwf-gridded-forecasts/ifs-t2m/${date}/global.tiff`;
 
 const MS_PER_DAY = 86_400_000;
 
@@ -36,7 +37,6 @@ const MS_PER_DAY = 86_400_000;
 
 $.verbose = true; // echo every command
 
-await fs.ensureDir(`${OUT_DIR}/forecasts`);
 await fs.ensureDir(`${OUT_DIR}/daily`);
 
 /** Every date in the range, as YYYY-MM-DD. */
@@ -49,23 +49,18 @@ const differenceFiles = [];
 
 for (const date of dates) {
   const observationFile = `${DAILY_DIR}/${date.slice(0, 4)}/${date}.tif`;
-  const forecastFile = `${OUT_DIR}/forecasts/${date}.tiff`;
+  const forecastFile = `${FORECAST_DIR}/${date}/global.tiff`;
   const differenceFile = `${OUT_DIR}/daily/difference-${date}.tif`;
 
   if (!(await fs.pathExists(observationFile))) {
-    console.log(`${date}: no observation yet, skipping`);
+    console.log(`${date}: no observation, skipping`);
     continue;
   }
 
-  // 1. Download the forecast (to a temp name, so a failed download never looks finished)
+  // 1. Skip days the forecast backfill hasn't written
   if (!(await fs.pathExists(forecastFile))) {
-    const download = await $`wget -q -O ${forecastFile}.tmp ${forecastUrl(date)}`.nothrow();
-    if (download.exitCode !== 0) {
-      await fs.remove(`${forecastFile}.tmp`);
-      console.log(`${date}: no forecast, skipping`);
-      continue;
-    }
-    await fs.move(`${forecastFile}.tmp`, forecastFile);
+    console.log(`${date}: no forecast, skipping`);
+    continue;
   }
 
   differenceFiles.push(differenceFile);
@@ -80,12 +75,25 @@ for (const date of dates) {
 if (differenceFiles.length === 0) throw new Error(`No days with both a forecast and an observation`);
 
 // 3. Average every daily difference (NaN ignored), at maximum ZSTD compression.
-//    Always rebuilt, since more days are added as observations arrive.
 const listFile = `${OUT_DIR}/global.inputs.txt`; // the exact files used, kept as a record
 const stackFile = path.join(os.tmpdir(), "differences.vrt");
 await fs.writeFile(listFile, differenceFiles.join("\n") + "\n");
 await $`gdal raster stack --input ${"@" + listFile} --output ${stackFile} --overwrite`;
 await $`gdal raster calc --input ${stackFile} --output ${OUT_DIR}/global.partial.tiff --overwrite --flatten --dialect builtin --calc mean --nodata nan --ot Float32 --co COMPRESS=ZSTD --co ZSTD_LEVEL=22 --co PREDICTOR=3`;
+
+// 4. Record what the file covers in its own metadata (see it with `gdalinfo global.tiff`).
+//    Dates come from the days actually used, so skipped days show up as MISSING_DATES.
+const usedDates = differenceFiles.map((file) => file.match(/(\d{4}-\d\d-\d\d)\.tif$/)[1]);
+const missingDates = dates.filter((date) => !usedDates.includes(date));
+await $`gdal raster edit ${[
+  `DESCRIPTION=Mean daily max 2 m temperature difference, ECMWF IFS forecast (mx2t3/mx2t6) minus ERA5, AEST (UTC+10) days. Positive = forecast too warm`,
+  "UNITS=degC",
+  `FIRST_DATE=${usedDates[0]}`,
+  `LAST_DATE=${usedDates.at(-1)}`,
+  `DAY_COUNT=${usedDates.length}`,
+  `MISSING_DATES=${missingDates.join(",") || "none"}`,
+].flatMap((item) => ["--metadata", item])} ${OUT_DIR}/global.partial.tiff`;
+
 await fs.move(`${OUT_DIR}/global.partial.tiff`, `${OUT_DIR}/global.tiff`, { overwrite: true });
 
 console.log(`Wrote ${OUT_DIR}/global.tiff: mean of ${differenceFiles.length} daily differences`);
