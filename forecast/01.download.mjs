@@ -8,6 +8,7 @@
 // Backfill (2024-12-01 to the day before the daily run, skipping days that already have global.tiff):
 //                                          ./docker-run.sh forecast 01.download --backfill
 // Backfill a range:                        ./docker-run.sh forecast 01.download --backfill --from=2025-01-01 --to=2025-01-31
+// Days at once (default 8):                ... --parallel=4
 //
 // For each day:
 //   1. Try cycles newest first (see candidateCycles): future days use the latest published cycle,
@@ -20,6 +21,7 @@
 
 import { argv, fs } from "zx";
 import { candidateCycles, cycleParts, forecastDays, stepsByParam } from "../lib/forecast-days.mjs";
+import { eachLimit } from "../lib/parallel.mjs";
 import { runPython } from "../lib/python.mjs";
 
 // ---- Settings ----
@@ -32,6 +34,9 @@ const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-t2m";
 
 /** ecmwf-opendata source: ECMWF open data on Google Cloud. */
 const SOURCE = "google";
+
+/** Days downloaded at once (--parallel). Each day's own requests stay in series. */
+const PARALLEL_DAYS = Number(argv.parallel ?? 8);
 
 const log = (/** @type {unknown[]} */ ...args) => console.log(new Date().toISOString().slice(11, 19), ...args);
 
@@ -112,17 +117,19 @@ if (!days.length) {
   process.exit(0);
 }
 
-log(`Fetching ${days.length} AEST days (UTC+10): ${days[0].label} to ${days.at(-1)?.label}`);
+log(`Fetching ${days.length} AEST days (UTC+10), ${PARALLEL_DAYS} at a time: ${days[0].label} to ${days.at(-1)?.label}`);
 
-// One day at a time. A failed day is recorded rather than thrown, so it can't stop the others.
+// PARALLEL_DAYS days at a time. Each day has its own folder, so they can't clash.
+// A failed day is recorded rather than thrown, so it can't stop the others.
 /** @type {{ label: string, message: string }[]} */
 const failures = [];
-for (const day of days) {
-  await downloadDay(day, nowMs).catch((/** @type {Error} */ error) => {
+await eachLimit(days, PARALLEL_DAYS, (day) =>
+  downloadDay(day, nowMs).catch((/** @type {Error} */ error) => {
     failures.push({ label: day.label, message: error.message });
     console.error(`[${day.label}] FAILED: ${error.message}`);
-  });
-}
+  }),
+);
+failures.sort((a, b) => a.label.localeCompare(b.label)); // days finish out of order
 
 // Cumulative summary
 log(`${days.length - failures.length}/${days.length} days downloaded`);

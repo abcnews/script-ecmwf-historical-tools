@@ -20,7 +20,9 @@
 // Requires gdal_calc.py (GDAL's Python utilities, with numpy). GDAL's GRIB driver must be able to
 // read CCSDS-packed GRIB2 (ECMWF's format).
 
+import os from "node:os";
 import { $, argv, fs, glob } from "zx";
+import { eachLimit } from "../lib/parallel.mjs";
 import { clipToAustralia, CUTLINE } from "../lib/clip-to-australia.mjs";
 import { forecastDays } from "../lib/forecast-days.mjs";
 
@@ -183,18 +185,18 @@ if (!labels.length) {
 
 log(`Processing ${labels.length} AEST days: ${labels[0]} to ${labels.at(-1)}`);
 
-// One day at a time. A failed day is recorded rather than thrown, so it can't stop the others.
+// One day per CPU at a time. A failed day is recorded rather than thrown, so it can't stop the others.
 /** @type {{ label: string, message: string }[]} */
 const failures = [];
-for (const label of labels) {
-  await processDay(label, backfill).then(
+await eachLimit(labels, os.availableParallelism(), (label) =>
+  processDay(label, backfill).then(
     (outputs) => outputs.forEach((file) => log(`[${label}]`, `Done: ${file}`)),
     (/** @type {Error} */ error) => {
       failures.push({ label, message: error.message });
       console.error(`[${label}] FAILED: ${error.message}`);
     },
-  );
-}
+  ),
+);
 
 // Cumulative summary
 log(`${labels.length - failures.length}/${labels.length} days written`);
