@@ -39,6 +39,7 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 | `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-mx2t-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the model bias and the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` and `model-bias model-bias-adjustment` |
 | `./docker-run.sh forecast 04.cleanup` | `data/forecast/grib/` deleted |
 
+- `./daily-fetch.sh` runs the daily `01.download`, `02.process`, `03.anomaly` and `04.cleanup`, then uploads `data/forecast/` to the bucket
 - The daily run rebuilds every day each time, because the forecast changes
 - GRIBs stay on disk until `04.cleanup`, so backfill a month or so at a time
 
