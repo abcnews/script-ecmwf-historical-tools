@@ -32,12 +32,11 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 | Command | Outcome |
 | --- | --- |
 | `./docker-run.sh forecast 01.download` | `data/forecast/grib/<YYYY-MM-DD>/`: the forecast GRIBs for yesterday to 6 days ahead |
-| `./docker-run.sh forecast 02.process` | `data/forecast/ifs-t2m/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-banded.tiff` and `aus-banded.tiff` (°C, 5 °C bands) for the same days |
+| `./docker-run.sh forecast 02.process` | `data/forecast/ifs-mx2t/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-banded.tiff` and `aus-banded.tiff` (°C, 5 °C bands) for the same days |
 | `./docker-run.sh forecast 01.download --backfill` | GRIBs for every day from 2024-12-01 to the day before the daily run that has no `global.tiff` yet |
 | `./docker-run.sh forecast 02.process --backfill` | `global.tiff` only, for those days |
 | `... --backfill --from=2025-01-01 --to=2025-01-31` | The same, for a range |
-| `./docker-run.sh forecast 01.download ... --parallel=4` | Download 4 days at once (default 8) |
-| `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-t2m-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` |
+| `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-mx2t-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the model bias and the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` and `model-bias model-bias-adjustment` |
 | `./docker-run.sh forecast 04.cleanup` | `data/forecast/grib/` deleted |
 
 - The daily run rebuilds every day each time, because the forecast changes
@@ -45,7 +44,7 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 
 ## Model bias adjustment
 
-Uses the two years from 2024-12-10 to 2026-12-09. Needs the observations split into `data/daily/` (`historical 02.split`) and the forecasts backfilled into `data/forecast/ifs-t2m/` (`forecast 01.download --backfill` then `forecast 02.process --backfill`).
+Uses the two years from 2024-12-10 to 2026-12-09. Needs the observations split into `data/daily/` (`historical 02.split`) and the forecasts backfilled into `data/forecast/ifs-mx2t/` (`forecast 01.download --backfill` then `forecast 02.process --backfill`).
 
 | Command | Outcome |
 | --- | --- |

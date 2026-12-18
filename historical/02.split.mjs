@@ -87,7 +87,11 @@ async function extractDay(subdatasetName, bandNumber, outputPath) {
 
 $.verbose = false;
 
-for (const yearlyFile of await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.nc`)) {
+const yearlyFiles = await glob(`${YEARLY_DIR}/*${YEAR_GLOB}.nc`);
+if (yearlyFiles.length === 0)
+  throw new Error(`No yearly files in ${YEARLY_DIR}${argv.year ? ` for ${argv.year}` : ""}. Run historical 01.fetch first`);
+
+for (const yearlyFile of yearlyFiles) {
   const year = Number(yearlyFile.match(/(\d{4})\.nc$/)?.[1]);
   if (!year)
     throw new Error(`${yearlyFile}: can't find a year in the filename`);

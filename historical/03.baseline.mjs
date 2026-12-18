@@ -95,6 +95,12 @@ async function buildBaseline(month, day) {
 
 $.verbose = true; // echo every GDAL command
 
+// Check the daily files exist before starting. The ±15-day window reaches into Dec 1960 and Jan 1991.
+const missingYears = Array.from({ length: LAST_YEAR - FIRST_YEAR + 3 }, (_, i) => FIRST_YEAR - 1 + i)
+  .filter((year) => !fs.existsSync(path.resolve(DAILY_DIR, String(year))));
+if (missingYears.length > 0)
+  throw new Error(`No daily files in ${DAILY_DIR} for ${missingYears.join(", ")}. Run historical 01.fetch then historical 02.split first`);
+
 /** Optional MM-DD argument, e.g. "07-01". */
 const [monthDayArg] = process.argv.slice(2);
 const [month, day] = (monthDayArg ?? "").split("-").map(Number);

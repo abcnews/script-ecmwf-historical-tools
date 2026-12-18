@@ -20,9 +20,7 @@
 // Requires gdal_calc.py (GDAL's Python utilities, with numpy). GDAL's GRIB driver must be able to
 // read CCSDS-packed GRIB2 (ECMWF's format).
 
-import os from "node:os";
 import { $, argv, fs, glob } from "zx";
-import { eachLimit } from "../lib/parallel.mjs";
 import { clipToAustralia, CUTLINE } from "../lib/clip-to-australia.mjs";
 import { forecastDays } from "../lib/forecast-days.mjs";
 
@@ -32,7 +30,7 @@ import { forecastDays } from "../lib/forecast-days.mjs";
 const GRIB_DIR = process.env.GRIB_DIR ?? "/data/forecast/grib";
 
 /** Final GeoTIFFs: <FORECAST_DIR>/<YYYY-MM-DD>/<name>.tiff (env FORECAST_DIR). */
-const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-t2m";
+const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-mx2t";
 
 const GDAL_CALC = process.env.GDAL_CALC ?? "gdal_calc.py"; // may be "gdal_calc" on some installs
 const NODATA = -9999;
@@ -185,18 +183,18 @@ if (!labels.length) {
 
 log(`Processing ${labels.length} AEST days: ${labels[0]} to ${labels.at(-1)}`);
 
-// One day per CPU at a time. A failed day is recorded rather than thrown, so it can't stop the others.
+// One day at a time. A failed day is recorded rather than thrown, so it can't stop the others.
 /** @type {{ label: string, message: string }[]} */
 const failures = [];
-await eachLimit(labels, os.availableParallelism(), (label) =>
-  processDay(label, backfill).then(
+for (const label of labels) {
+  await processDay(label, backfill).then(
     (outputs) => outputs.forEach((file) => log(`[${label}]`, `Done: ${file}`)),
     (/** @type {Error} */ error) => {
       failures.push({ label, message: error.message });
       console.error(`[${label}] FAILED: ${error.message}`);
     },
-  ),
-);
+  );
+}
 
 // Cumulative summary
 log(`${labels.length - failures.length}/${labels.length} days written`);

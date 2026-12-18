@@ -22,7 +22,7 @@ const DAILY_DIR = process.env.DAILY_DIR ?? "/data/daily";
 const OUT_DIR = process.env.BIAS_DIR ?? "/data/model-bias-adjustment";
 
 /** Forecasts, as written by forecast/02.process.mjs (env FORECAST_DIR). */
-const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-t2m";
+const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-mx2t";
 
 /** Two whole years (730 days, so every season counts equally), ending at the latest observation. */
 const FIRST_DATE = "2024-12-10";

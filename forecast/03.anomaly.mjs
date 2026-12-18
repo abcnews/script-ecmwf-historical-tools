@@ -3,7 +3,7 @@
 //
 // How far each AEST day's forecast max temperature is from the 1961-1990 baseline for that day of
 // the year, written to <ANOMALY_DIR>/<YYYY-MM-DD>/<name>.tiff (degC, positive = warmer than usual):
-//   - global.tiff          forecast - baseline (Float32)
+//   - global.tiff          forecast - model bias - baseline (Float32)
 //   - aus.tiff             global.tiff clipped to aus.json, keeping every pixel the outline touches
 //   - global-rounded.tiff  rounded to the nearest 1 degC (Int16)
 //   - aus-rounded.tiff     the same, for aus.tiff
@@ -11,9 +11,10 @@
 // Run after the daily 02.process (yesterday to 6 days ahead):  ./docker-run.sh forecast 03.anomaly
 // There is no backfill: every day is rebuilt each run, because the forecast changes.
 //
-// Needs the baselines from historical/03.baseline.mjs and the forecasts' global.tiff from
-// forecast/02.process.mjs. Both are the same ECMWF 0.25 degree grid (1440x721, -180..180), so they
-// subtract pixel by pixel with no resampling. A day that fails is reported; the rest still run.
+// Needs the baselines from historical/03.baseline.mjs, the model bias from
+// model-bias/model-bias-adjustment.mjs and the forecasts' global.tiff from forecast/02.process.mjs.
+// All are the same ECMWF 0.25 degree grid (1440x721, -180..180), so they subtract pixel by pixel
+// with no resampling. A day that fails is reported; the rest still run.
 
 import { $, fs } from "zx";
 import { clipToAustralia, CUTLINE } from "../lib/clip-to-australia.mjs";
@@ -25,10 +26,13 @@ import { forecastDays } from "../lib/forecast-days.mjs";
 const BASELINES_DIR = process.env.BASELINES_DIR ?? "/data/baselines";
 
 /** Forecasts, <YYYY-MM-DD>/global.tiff, as written by 02.process.mjs (env FORECAST_DIR). In degC. */
-const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-t2m";
+const FORECAST_DIR = process.env.FORECAST_DIR ?? "/data/forecast/ifs-mx2t";
+
+/** Mean forecast minus ERA5 (degC), from model-bias/model-bias-adjustment.mjs (env BIAS_FILE). */
+const BIAS_FILE = process.env.BIAS_FILE ?? "/data/model-bias-adjustment/global.tiff";
 
 /** Anomaly GeoTIFFs: <ANOMALY_DIR>/<YYYY-MM-DD>/<name>.tiff (env ANOMALY_DIR). */
-const ANOMALY_DIR = process.env.ANOMALY_DIR ?? "/data/forecast/ifs-t2m-anomaly";
+const ANOMALY_DIR = process.env.ANOMALY_DIR ?? "/data/forecast/ifs-mx2t-anomaly";
 
 /** The baselines are ERA5, in Kelvin: subtract this to get degC. */
 const KELVIN_TO_CELSIUS = 273.15;
@@ -54,16 +58,19 @@ async function anomalyDay(label) {
   const baselineFile = `${BASELINES_DIR}/baseline-${label.slice(5)}.tif`; // YYYY-MM-DD -> MM-DD
   if (!(await fs.pathExists(forecastFile))) throw new Error(`No forecast ${forecastFile} (run forecast 02.process first)`);
   if (!(await fs.pathExists(baselineFile))) throw new Error(`No baseline ${baselineFile} (run historical 03.baseline first)`);
+  if (!(await fs.pathExists(BIAS_FILE))) throw new Error(`No model bias ${BIAS_FILE} (run model-bias model-bias-adjustment first)`);
 
   const dayDir = `${ANOMALY_DIR}/${label}`;
   await fs.ensureDir(dayDir);
   const outPath = (/** @type {string} */ name) => `${dayDir}/${name}.tiff`;
   const partial = (/** @type {string} */ file) => file.replace(/\.tiff$/, ".partial.tiff");
 
-  // 1. forecast (degC) - baseline (Kelvin -> degC).
+  // 1. forecast (degC) - model bias (degC) - baseline (Kelvin -> degC).
+  //    The baselines are ERA5, so removing the forecast's average difference from ERA5 stops model error
+  //    (mostly on mountains, coasts and lakes) showing up as an anomaly.
   //    --no-check-srs: the ERA5 baselines carry no CRS and the forecast has GRIB's sphere CRS, but the grids are identical.
   const global = outPath("global");
-  await $`gdal raster calc --input forecast=${forecastFile} --input baseline=${baselineFile} --output ${partial(global)} --overwrite --no-check-srs --calc ${`forecast - (baseline - ${KELVIN_TO_CELSIUS})`} --nodata ${NODATA} --ot Float32 ${FLOAT_OPTIONS}`;
+  await $`gdal raster calc --input forecast=${forecastFile} --input bias=${BIAS_FILE} --input baseline=${baselineFile} --output ${partial(global)} --overwrite --no-check-srs --calc ${`forecast - bias - (baseline - ${KELVIN_TO_CELSIUS})`} --nodata ${NODATA} --ot Float32 ${FLOAT_OPTIONS}`;
   await fs.move(partial(global), global, { overwrite: true });
 
   // 2. Clip to Australia
