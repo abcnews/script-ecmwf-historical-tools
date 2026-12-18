@@ -32,6 +32,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 # Every script folder (historical/, model-bias/, ...). .dockerignore keeps data/ and the rest out,
 # so a new folder needs no change here.
 COPY . ./
+# Readable by the host user docker-run.sh runs as, whatever the checkout's permissions (e.g. umask 077)
+RUN chmod -R a+rX /app
 
 # No entrypoint: docker-run.sh passes the interpreter, script and arguments,
 # e.g. `node historical/02.split.mjs --year=1961`, and runs as the host user (never root)
