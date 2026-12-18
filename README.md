@@ -36,7 +36,7 @@ Daily max temperature for each AEST (UTC+10) day, from the ECMWF IFS open-data f
 | `./docker-run.sh forecast 01.download --backfill` | GRIBs for every day from 2024-12-01 to the day before the daily run that has no `global.tiff` yet |
 | `./docker-run.sh forecast 02.process --backfill` | `global.tiff` only, for those days |
 | `... --backfill --from=2025-01-01 --to=2025-01-31` | The same, for a range |
-| `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-mx2t-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-rounded.tiff` and `aus-rounded.tiff`: forecast minus the model bias and the 1961-1990 baseline (°C, rounded to 1 °C) for yesterday to 6 days ahead. Needs `historical 03.baseline` and `model-bias model-bias-adjustment` |
+| `./docker-run.sh forecast 03.anomaly` | `data/forecast/ifs-mx2t-anomaly/<YYYY-MM-DD>/`: `global.tiff`, `aus.tiff`, `global-bucketed.tiff` and `aus-bucketed.tiff`: forecast minus the model bias and the 1961-1990 baseline (°C; the bucketed files are floored into 1 °C buckets, e.g. 0 is 0 to 1) for yesterday to 6 days ahead. Needs `historical 03.baseline` and `model-bias model-bias-adjustment` |
 | `./docker-run.sh forecast 04.cleanup` | `data/forecast/grib/` deleted |
 
 - `./daily-fetch.sh` runs the daily `01.download`, `02.process`, `03.anomaly` and `04.cleanup`, then uploads `data/forecast/` to the bucket

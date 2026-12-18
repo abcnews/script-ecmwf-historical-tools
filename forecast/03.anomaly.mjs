@@ -5,8 +5,8 @@
 // the year, written to <ANOMALY_DIR>/<YYYY-MM-DD>/<name>.tiff (degC, positive = warmer than usual):
 //   - global.tiff          forecast - model bias - baseline (Float32)
 //   - aus.tiff             global.tiff clipped to aus.json, keeping every pixel the outline touches
-//   - global-rounded.tiff  rounded to the nearest 1 degC (Int16)
-//   - aus-rounded.tiff     the same, for aus.tiff
+//   - global-bucketed.tiff floored into 1 degC buckets (Int16): 0 is 0 to 1, -1 is -1 to 0, and so on
+//   - aus-bucketed.tiff    the same, for aus.tiff
 //
 // Run after the daily 02.process (yesterday to 6 days ahead):  ./docker-run.sh forecast 03.anomaly
 // There is no backfill: every day is rebuilt each run, because the forecast changes.
@@ -78,16 +78,18 @@ async function anomalyDay(label) {
   await clipToAustralia({ input: global, outfile: partial(aus) });
   await fs.move(partial(aus), aus, { overwrite: true });
 
-  // 3. Round each to the nearest whole degC. NODATA is a whole number, so it stays NODATA.
-  const rounded = [];
+  // 3. Floor each into 1 degC buckets, each labelled by its lower edge: 0.4 -> 0 (0 to 1), -0.4 -> -1 (-1 to 0).
+  //    floor() is written with rint(), stepping down one where rint() rounded up, to stick to basic muparser.
+  //    NODATA is a whole number, so it stays NODATA.
+  const bucketed = [];
   for (const source of [global, aus]) {
-    const out = source.replace(/\.tiff$/, "-rounded.tiff");
-    await $`gdal raster calc --input anomaly=${source} --output ${partial(out)} --overwrite --calc ${"rint(anomaly)"} --nodata ${NODATA} --ot Int16 ${INT_OPTIONS}`;
+    const out = source.replace(/\.tiff$/, "-bucketed.tiff");
+    await $`gdal raster calc --input anomaly=${source} --output ${partial(out)} --overwrite --calc ${"rint(anomaly) > anomaly ? rint(anomaly) - 1 : rint(anomaly)"} --nodata ${NODATA} --ot Int16 ${INT_OPTIONS}`;
     await fs.move(partial(out), out, { overwrite: true });
-    rounded.push(out);
+    bucketed.push(out);
   }
 
-  return [global, aus, ...rounded];
+  return [global, aus, ...bucketed];
 }
 
 // ---- Main ----
